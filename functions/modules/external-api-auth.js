@@ -11,14 +11,15 @@ export async function authenticateExternalApiRequest(request, env, storageAdapte
 
     const authorization = request.headers.get('Authorization') || '';
     const match = authorization.match(/^Bearer\s+(.+)$/i);
-    if (!match) {
+    const apiKey = (request.headers.get('X-API-Key') || '').trim();
+    if (!match && !apiKey) {
         return {
             ok: false,
             response: createExternalError('unauthorized', 'Invalid or missing bearer token', 401),
         };
     }
 
-    const token = match[1].trim();
+    const token = match ? match[1].trim() : apiKey;
     const tokens = Array.isArray(settings.tokens) ? settings.tokens : [];
     const matchedToken = tokens.find((item) => String(item?.token || '') === token);
     if (!matchedToken) {
