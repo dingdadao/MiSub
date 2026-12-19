@@ -300,6 +300,19 @@ export async function getLoginPasswordDiagnostic(request, env) {
 export async function authMiddleware(request, env) {
     const logMeta = buildRequestMeta(request, env);
     try {
+        // API token auth for script/automation clients: X-API-Key must match
+        // the API_TOKEN Pages environment variable. Unset API_TOKEN disables it.
+        const apiToken = normalizeSecret(env?.API_TOKEN);
+        const presented = normalizeSecret(request.headers.get('X-API-Key'));
+        if (apiToken && presented) {
+            let diff = apiToken.length ^ presented.length;
+            const len = Math.max(apiToken.length, presented.length);
+            for (let i = 0; i < len; i++) {
+                diff |= (apiToken.charCodeAt(i % apiToken.length) || 0) ^
+                        (presented.charCodeAt(i % presented.length) || 0);
+            }
+            if (diff === 0) return true;
+        }
         const diagnostic = await getAuthSessionDiagnostic(request, env);
         return diagnostic.isAuthenticated;
     } catch (e) {
