@@ -16,6 +16,7 @@ jobs:
       - name: 检出仓库
         uses: actions/checkout@v4
         with:
+          token: ${{ secrets.SYNC_PAT }}
           fetch-depth: 0
 
       - name: 配置 git 身份
@@ -26,14 +27,6 @@ jobs:
       - name: 同步上游 imzyb/MiSub
         run: |
           git remote add upstream https://github.com/imzyb/MiSub.git
-          git fetch upstream main
-          LOCAL=$(git rev-parse HEAD)
-          REMOTE=$(git rev-parse upstream/main)
-          if [ "$LOCAL" = "$REMOTE" ]; then
-            echo "✅ 已是最新，无需同步"
-          else
-            echo "🔁 检测到上游更新，开始同步..."
-            git merge upstream/main --no-edit
-            git push origin main
-            echo "✅ 已推送，Cloudflare Pages 将自动重新构建"
-          fi
+          git fetch upstream
+          git merge upstream/main --no-edit -X ours
+          git push origin main
